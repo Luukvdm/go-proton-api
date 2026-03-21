@@ -7,11 +7,11 @@ import (
 )
 
 type Calendar struct {
-	ID          string
-	Name        string
-	Description string
-	Color       string
-	Display     Bool
+	ID      string
+	Display Bool
+
+	Members []CalendarMember
+	Owner   CalendarOwner
 
 	Type  CalendarType
 	Flags CalendarFlag
@@ -33,6 +33,10 @@ const (
 	CalendarTypeNormal CalendarType = iota
 	CalendarTypeSubscribed
 )
+
+type CalendarOwner struct {
+	Email string
+}
 
 type CalendarKey struct {
 	ID           string
@@ -70,21 +74,27 @@ func (keys CalendarKeys) Unlock(passphrase []byte) (*crypto.KeyRing, error) {
 	return kr, nil
 }
 
-// TODO: What is this?
 type CalendarKeyFlag int64
 
 const (
-	CalendarKeyFlagActive CalendarKeyFlag = 1 << iota
+	CalendarKeyFlagInactive CalendarKeyFlag = iota
+	CalendarKeyFlagActive
 	CalendarKeyFlagPrimary
+	CalendarKeyFlagActiveAndPrimary
 )
 
 type CalendarMember struct {
 	ID          string
 	Permissions CalendarPermissions
 	Email       string
+	AddressId   string
+	Name        string
+	Description string
 	Color       string
 	Display     Bool
 	CalendarID  string
+	Flags       CalendarKeyFlag
+	Priority    int
 }
 
 // TODO: What is this?
