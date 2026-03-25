@@ -64,3 +64,18 @@ func (c *Client) GetCalendarEvent(ctx context.Context, calendarID, eventID strin
 
 	return res.Event, nil
 }
+
+func (c *Client) CreateCalendarEvent(ctx context.Context, calendarID string, req CreateCalendarEventReq) ([]CreateCalendarEventResp, error) {
+	// https://github.com/ProtonMail/ios-calendar/blob/7b212fadd3ac00a7f0678f1bf5046c4be710ef96/Modules/App/Tests/Managers/API/CreateEventServiceSpec.swift#L48
+	var res struct {
+		Responses []CreateCalendarEventResp
+	}
+
+	if err := c.do(ctx, func(r *resty.Request) (*resty.Response, error) {
+		return r.SetBody(req).SetResult(&res).Put("/calendar/v1/" + calendarID + "/events/sync")
+	}); err != nil {
+		return nil, err
+	}
+
+	return res.Responses, nil
+}

@@ -84,6 +84,38 @@ func (part CalendarEventPart) Decode(calKR *crypto.KeyRing, addrKR *crypto.KeyRi
 	return nil
 }
 
+func (part CalendarEventPart) Encode(calKR *crypto.KeyRing) error {
+	// part.Data is probably wrong, should probably take a parameter to encode into part.Data
+	// should probably check decoded data fetched from the API
+	raw := base64.StdEncoding.EncodeToString([]byte(part.Data))
+
+	if part.Type&CalendarEventTypeSigned != 0 {
+		sig, err := calKR.SignDetached(crypto.NewPlainMessageFromString(raw))
+		if err != nil {
+			return err
+		}
+
+		if part.Signature, err = sig.GetArmored(); err != nil {
+			return err
+		}
+	}
+
+	if part.Type&CalendarEventTypeEncrypted != 0 {
+		enc, err := calKR.Encrypt(crypto.NewPlainMessageFromString(raw), nil)
+		if err != nil {
+			return err
+		}
+
+		if part.Data, err = enc.GetArmored(); err != nil {
+			return err
+		}
+	} else {
+		part.Data = raw
+	}
+
+	return nil
+}
+
 type CalendarEventType int
 
 const (
@@ -108,3 +140,36 @@ const (
 	CalendarAttendeeStatusNo
 	CalendarAttendeeStatusYes
 )
+
+type (
+	CreateCalendarEventReq struct {
+		MemberId string
+		Events   CreateCalendarEventReqEvents
+	}
+	CreateCalendarEventReqEvents struct {
+		Overwrite int
+		Events    CreateCalendarEventReqEvent
+	}
+	CreateCalendarEventReqEvent struct {
+		// https://github.com/ProtonMail/proton-shared/blob/master/lib/interfaces/calendar/Api.ts#L66
+		Permissions           CalendarPermissions
+		IsOrganizer           int // 0 or 1
+		IsPersonalSingleEdit  bool
+		Notifications         []NotificationEvent // ?
+		Color                 *string
+		VideoConferencingData *string // ?
+		SharedKeyPacket       *string
+		SharedEventContent    []CalendarEventPart
+		CalendarEventContent  []CalendarEventPart
+		Attendees             []CalendarAttendee
+	}
+)
+
+type CreateCalendarEventResp struct {
+	APIError
+	Index    int
+	Response struct {
+		Code  int
+		Event CalendarEvent
+	}
+}
